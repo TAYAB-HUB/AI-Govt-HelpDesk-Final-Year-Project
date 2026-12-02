@@ -1,19 +1,32 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, Session
 from app.core.config import settings
 
-connect_args = {}
-if settings.DATABASE_URL.startswith("sqlite"):
-    connect_args["check_same_thread"] = False
-elif settings.DATABASE_URL.startswith(("postgresql", "postgres")):
-    connect_args["connect_timeout"] = 10
+def _build_engine(url: str):
+    connect_args = {}
+    if url.startswith("sqlite"):
+        connect_args["check_same_thread"] = False
+    elif url.startswith(("postgresql", "postgres")):
+        connect_args["connect_timeout"] = 10
 
-engine = create_engine(
-    settings.DATABASE_URL,
-    connect_args=connect_args,
-    pool_pre_ping=True,
-    echo=settings.DEBUG
-)
+    return create_engine(
+        url,
+        connect_args=connect_args,
+        pool_pre_ping=True,
+        echo=settings.DEBUG,
+    )
+
+engine = _build_engine(settings.DATABASE_URL)
+
+# Fall back to local SQLite if the configured external database is unreachable.
+if not settings.DATABASE_URL.startswith("sqlite"):
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception as exc:
+        print(f"Database connection warning ({exc}); falling back to local SQLite.")
+        engine.dispose()
+        engine = _build_engine("sqlite:///./helpdesk.db")
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
