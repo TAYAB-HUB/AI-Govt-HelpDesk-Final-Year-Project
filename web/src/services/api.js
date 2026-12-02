@@ -6,6 +6,7 @@ const isProduction = import.meta.env.MODE === 'production';
 const api = axios.create({
   // A deployed frontend must use its hosted API, never the visitor's localhost.
   baseURL: configuredApiUrl || (isProduction ? '' : 'http://localhost:8000'),
+  timeout: 65000,
   headers: {
     'Content-Type': 'application/json',
   },

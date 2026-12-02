@@ -21,7 +21,11 @@ export default function LoginPage() {
       toast.success('Login successful!');
       navigate('/');
     } catch (error) {
-      toast.error(error.response?.data?.detail || error.message || 'Login failed');
+      const fallbackMessage =
+        error.code === 'ECONNABORTED' || error.message === 'Network Error'
+          ? 'Cannot reach the server right now. Please wait a moment and try again.'
+          : error.message || 'Login failed';
+      toast.error(error.response?.data?.detail || fallbackMessage);
     } finally {
       setLoading(false);
     }
